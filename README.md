@@ -51,7 +51,7 @@ This is a single principle that stands out above the rest: Dependencies only go 
 
 **Relationships between objects.** An incident refers to its reporter and analyst (association), shares assets with other incidents (aggregation) and owns its investigation notes (composition). Only `Incident` can create a note, because the constructor of `InvestigationLog` is not public.
 
-**Dependency injection.** The services do not create their own storage. `Repositories are created by Main and passed to the services using their constructors. The service thus depends solely on the Repository interface, and every test can begin with its own empty storage. This is how the concept of decoupling components in terms of dependencies is followed (Laigner et al., 2022).`
+**Dependency injection.** The services do not create their own storage. Repositories are created by Main and passed to the services using their constructors. The service thus depends solely on the Repository interface, and every test can begin with its own empty storage. This is how the concept of decoupling components in terms of dependencies is followed (Laigner et al., 2022).
 
 **Exceptions.** Three small exception classes describe the three ways a request can fail for a reason that is not bad input: a forbidden status change, an unknown id and a refused deletion. For invalid values the program uses Java's own `IllegalArgumentException`. A separate validation exception was planned at first and then dropped, because it would have said the same thing with one more class.
 
@@ -100,7 +100,7 @@ Changes to several fields use one method, `updateDetails()`, which checks all va
 
 ### 3.4 Searching and counting
 
-The incidents list can be searched for by text and filtered by severity and status. This is done by IncidentsService.findIncidents using one stream and three filters, where an empty value signifies "filter by this". The search looks for text matches ignoring case, thus DATABASE matches "Open database port".
+The incidents list can be searched for by text and filtered by severity and status. This is done by IncidentService.findIncidents using one stream and three filters, where an empty value signifies "do not filter by this". The search looks for text matches ignoring case, thus DATABASE matches "Open database port".
 
 Ids such as `INC-007` are created by a small class, `IdGenerator`. An early version raised its number as soon as an id was requested, so an invalid input used up a number and left a gap. Now the services confirm an id only after the object has been stored. Numbers of deleted objects are never given out again, because an old report could otherwise point to a different incident.
 
