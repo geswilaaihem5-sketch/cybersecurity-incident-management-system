@@ -28,3 +28,11 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+### Personal study and working files, kept on the computer only ###
+ASSESSMENT_REVISION_GUIDE.md
+DEMONSTRATION_SCRIPT.md
+PROJECT_CHANGELOG.md
+PROJECT_LEARNING_AND_TECHNICAL_DOCUMENTATION.md
+REPORT_DRAFT.md
+~$*
