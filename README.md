@@ -1,6 +1,6 @@
 # Cybersecurity Incident Management System
 
-A desktop application for recording, investigating and resolving IT security incidents. It is written in Java with a Swing interface, uses no external libraries and keeps its data in memory.
+A desktop application for recording, investigating and resolving IT security incidents. It is written in Java with a Swing interface, uses no external libraries and saves its data in a text file.
 
 Individual project for B202 Advanced Programming, GISMA University of Applied Sciences.
 
@@ -14,10 +14,11 @@ Individual project for B202 Advanced Programming, GISMA University of Applied Sc
 - **Assets:** manage servers, workstations and network devices.
 - **People:** manage analysts and reporters.
 - **Report:** save a summary as a text file.
+- **Saving:** all data is saved when the window is closed and loaded at the next start.
 
 The main rules:
 
-- An incident follows a fixed workflow: Open → In progress → Resolved → Closed. A resolved incident can be reopened; a closed one cannot.
+- An incident follows a fixed workflow: Open → In progress → Resolved → Closed. A resolved incident can be reopened. A closed one cannot be reopened or changed.
 - The risk score is the severity weight (1 to 4) times the weight of the most critical affected asset (1 to 3), so it runs from 1 to 12.
 - An analyst or asset can be deleted only when all its incidents are closed.
 - Investigation notes can be added, but not changed or removed.
@@ -54,7 +55,15 @@ javac -d out/app $(find src -name "*.java")
 java -cp out/app Main
 ```
 
-The program starts with invented sample data: 6 incidents, 4 assets, 2 analysts and 2 reporters.
+The first start shows invented sample data: 6 incidents, 4 assets, 2 analysts and 2 reporters.
+
+### Where the data is saved
+
+The data is saved in `cims-data.properties` in your home folder, for example `C:\Users\name`. This happens when you close the window, or with **File > Save data** (Ctrl+S).
+
+- To start again with the sample data, close the program and delete this file.
+- To use another file, write its name after the command: `java -cp out/app Main my-data.properties`
+- If the file is damaged, the program explains the problem and does not start, so that it cannot overwrite your data.
 
 ## A short tour
 
@@ -63,6 +72,7 @@ The program starts with invented sample data: 6 incidents, 4 assets, 2 analysts 
 3. Write a note and click **Close**.
 4. On the **People** tab, try to delete that analyst. The program refuses and tells you why.
 5. On the **Dashboard**, click **Save report...**.
+6. Close the window and start the program again. Your changes are still there.
 
 ## Project structure
 
@@ -74,10 +84,10 @@ src/
     ├── exceptions/    three exceptions for broken rules
     ├── model/         incidents, people, assets, investigation notes
     ├── repository/    storage in memory behind an interface
-    ├── service/       business logic, statistics, sample data
+    ├── service/       business logic, statistics, saving, sample data
     ├── ui/            Swing windows, forms and tables
     └── util/          input checks, ids, date format
-test/                  18 test classes, run with plain Java
+test/                  19 test classes, run with plain Java
 docs/images/           screenshots
 ```
 
@@ -96,14 +106,14 @@ The interface calls the services, the services use the repositories, and the mod
 
 ## Tests
 
-18 test classes with 387 checks. They need no test library: each one is a normal class with a `main` method. In IntelliJ, open a class under `test/` and click the green triangle. For the command line and the results, see [TESTING_DOCUMENTATION.md](TESTING_DOCUMENTATION.md).
+19 test classes with 460 checks. They need no test library: each one is a normal class with a `main` method. In IntelliJ, open a class under `test/` and click the green triangle. For the command line and the results, see [TESTING_DOCUMENTATION.md](TESTING_DOCUMENTATION.md).
 
 ## Known limitations
 
-- All data is lost when the program ends. Only the report can be saved.
+- Changes since the last save are lost if the program or the computer stops suddenly.
+- The data file is not encrypted.
 - There is no login and there are no user rights.
-- The program is made for one user on one computer.
-- Closed incidents can still be edited.
+- The program is made for one user on one computer. If it is open twice, the window closed last overwrites the other one's changes.
 - The report is plain text and always covers all incidents.
 
 ## Documents

@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| Test classes | 18 |
-| Checks | 387 passed, 0 failed |
+| Test classes | 19 |
+| Checks | 460 passed, 0 failed |
 | Last complete run | 2026-12-16, JDK 27 and JDK 21.0.2 on Windows 11, from the command line |
 | Compiled for | Java 21 and Java 27, without errors |
 
@@ -40,9 +40,9 @@ Four kinds of checks were used:
 
 | Test class | Checks | What it covers |
 |---|---|---|
-| `ApplicationTest` | 15 | One incident through all services, including reopening, refused and allowed deletions, and export |
+| `ApplicationTest` | 16 | One incident through all services, including reopening, refused and allowed deletions, and export |
 | `enums.IncidentStatusTest` | 20 | All 16 combinations of the workflow; which statuses are unresolved |
-| `model.IncidentTest` | 62 | Creation, invalid values, editing, people, status, assets, risk score |
+| `model.IncidentTest` | 79 | Creation, invalid values, editing, people, status, assets, risk score, closed incidents |
 | `model.PersonTest` | 30 | Analysts and reporters, emails, editing, polymorphism |
 | `model.AssetTest` | 37 | All kinds of asset, IP addresses, editing, polymorphism |
 | `model.InvestigationLogTest` | 18 | Notes, their order, protection against changes |
@@ -52,10 +52,11 @@ Four kinds of checks were used:
 | `service.PersonServiceTest` | 21 | Registering; deletion rule |
 | `service.ReportServiceTest` | 12 | Counts, highest risks, complete report text, file |
 | `service.DataSeederTest` | 7 | Sample data |
+| `service.StorageServiceTest` | 38 | Saving and loading, special characters, ids, deleted people and assets, damaged files, failed saving |
 | `ui.DashboardPanelTest` | 14 | Numbers and table after changes, Turkish language setting |
-| `ui.IncidentPanelTest` | 21 | List, filters, buttons, plain text instead of HTML |
+| `ui.IncidentPanelTest` | 29 | List, filters, buttons, closed incidents, plain text instead of HTML |
 | `ui.IncidentFormTest` | 20 | New and existing incidents, invalid input |
-| `ui.IncidentDetailsPanelTest` | 26 | Status buttons, analyst, assets, notes |
+| `ui.IncidentDetailsPanelTest` | 35 | Status buttons, analyst, assets, notes, closed incidents |
 | `ui.AssetAndPeoplePanelTest` | 15 | Tables and buttons of both screens |
 | `util.IdGeneratorTest` | 7 | Ids without gaps, Arabic language setting |
 
@@ -66,9 +67,11 @@ Four kinds of checks were used:
 | Incident with an empty title | `Title must not be empty`; nothing is stored |
 | IP address `10.0.0.300` | `IP address is not valid: 10.0.0.300` |
 | Change from `OPEN` to `RESOLVED` | `Cannot change status from OPEN to RESOLVED` |
+| Change the title of a closed incident | `INC-001 is closed and cannot be changed` |
 | Critical incident on a server | risk score 12 |
 | Search for `  DATABASE ` | finds `Open database port` |
 | Delete an analyst with one resolved incident | `Alex Weber cannot be deleted. Incidents not closed: 1` |
+| Data file with the severity `HUGE` | `The file contains invalid data: No enum constant cims.enums.Severity.HUGE`; nothing is loaded |
 | Title `<html><h1>Big</h1>` | shown exactly as typed |
 
 ## Tests in the real window
@@ -80,6 +83,10 @@ Four kinds of checks were used:
 | Add, edit and delete assets and people | Input was kept after an error; used items were not deleted |
 | Complete run over all tabs | Correct data everywhere; ids without gaps |
 | Save the report: new file, replace with No and Yes, missing folder, cancel | As expected; the saved file was read and is correct |
+| Save with the menu and by closing, then start again | All data is back |
+| Saving is impossible, then close the window | Clear message; with No the window stays open |
+| Close an incident, then start the program again | The inputs disappear at once; the incident is still read-only |
+| Start with a damaged data file | Clear message; the file is not changed |
 
 ## Problems found by testing
 
@@ -98,6 +105,7 @@ Four kinds of checks were used:
 ## What was not tested
 
 - macOS and Linux. The program was only run on Windows 11.
+- A sudden stop, such as a power cut, while the data is being saved.
 - Large amounts of data, such as thousands of incidents.
 - Use by real users. Nobody has rated how easy the program is to use.
 - Screen readers and other aids for accessibility.

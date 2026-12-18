@@ -65,6 +65,8 @@ public class ApplicationTest {
         incident.changeStatus(IncidentStatus.RESOLVED);
         incident.changeStatus(IncidentStatus.CLOSED);
         check("closed incident is no risk any more", List.of(), reports.getHighestRisks(5));
+        checkRejected("closed incident cannot be changed", IllegalStateException.class,
+                "INC-001 is closed and cannot be changed", () -> incident.assignTo(analyst));
 
         // Now analyst and server can be deleted, but the incident keeps its history.
         people.deleteAnalyst("AN-001");

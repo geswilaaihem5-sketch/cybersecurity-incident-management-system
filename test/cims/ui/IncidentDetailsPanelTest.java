@@ -19,6 +19,7 @@ import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
+import java.awt.Component;
 import java.util.List;
 
 /** Checks the details of an incident without opening a window. Run main() to execute every check. */
@@ -33,6 +34,7 @@ public class IncidentDetailsPanelTest {
             testAssets();
             testNotes();
             testDeletedAnalyst();
+            testClosedIncident();
         });
         Checks.finish();
     }
@@ -116,6 +118,45 @@ public class IncidentDetailsPanelTest {
         panel = new IncidentDetailsPanel(incident, List.of(), List.of());
         check("a deleted analyst is still shown", true, labels().contains("Assigned to: Kim Lang"));
         check("but cannot be chosen as author", "Choose author", box(2).getSelectedItem());
+    }
+
+    private static void testClosedIncident() {
+        prepare();
+        incident.addLog("Alex Weber", "Port closed");
+        check("open: inputs are visible", List.of("Assign", "Remove selected", "Add asset", "Add note"),
+                visibleInputButtons());
+        press("Change to In progress");
+        press("Change to Resolved");
+        check("resolved: inputs are visible", 4, visibleInputButtons().size());
+        press("Change to Closed");
+        check("closed: no input buttons", List.of(), visibleInputButtons());
+        check("closed: no choice boxes", true,
+                ComponentFinder.find(panel, JComboBox.class).stream().noneMatch(IncidentDetailsPanelTest::isShown));
+        check("closed: no note field", false, isShown(ComponentFinder.find(panel, JTextField.class).get(0)));
+        check("closed: the reason is shown", true,
+                labels().contains("This incident is closed and cannot be changed."));
+        check("closed: notes are still listed", true,
+                ComponentFinder.find(panel, JTextArea.class).get(1).getText().endsWith("Port closed\n"));
+        check("closed: assets are still listed", 1, ComponentFinder.find(panel, JTable.class).get(0).getRowCount());
+
+        panel = new IncidentDetailsPanel(incident, List.of(), List.of());
+        check("a closed incident opens without inputs", List.of(), visibleInputButtons());
+    }
+
+    /** Returns the texts of the buttons that change the analyst, the assets or the notes, if they are visible. */
+    private static List<String> visibleInputButtons() {
+        List<String> inputs = List.of("Assign", "Remove selected", "Add asset", "Add note");
+        return inputs.stream().filter(text -> isShown(ComponentFinder.button(panel, text))).toList();
+    }
+
+    /** A part is shown if neither itself nor a panel around it is hidden. */
+    private static boolean isShown(Component component) {
+        for (Component part = component; part != panel; part = part.getParent()) {
+            if (!part.isVisible()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void press(String button) {

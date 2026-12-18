@@ -20,4 +20,14 @@ public class IdGenerator {
     public void markUsed() {
         lastNumber++;
     }
+
+    /** Returns the number of the last used id, or 0 if none was used. */
+    public int getLastNumber() {
+        return lastNumber;
+    }
+
+    /** Continues after this number, for example after loading saved data. */
+    public void continueAfter(int number) {
+        lastNumber = number;
+    }
 }

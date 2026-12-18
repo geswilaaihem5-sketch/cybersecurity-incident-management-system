@@ -35,6 +35,7 @@ public class IncidentTest {
         testAssignment();
         testStatusWorkflow();
         testForbiddenStatusChange();
+        testClosedIncidentIsReadOnly();
         testAffectedAssets();
         testRiskScore();
         testEnumIntegration();
@@ -150,6 +151,45 @@ public class IncidentTest {
                 "Cannot change status from OPEN to CLOSED",
                 () -> incident.changeStatus(IncidentStatus.CLOSED));
         check("forbidden change keeps old status", IncidentStatus.OPEN, incident.getStatus());
+    }
+
+    private static void testClosedIncidentIsReadOnly() {
+        Incident incident = sampleIncident();
+        incident.assignTo(ANALYST);
+        incident.addAffectedAsset(SERVER);
+        incident.addLog(REPORTED, "Alex Weber", "Link blocked");
+        incident.changeStatus(IncidentStatus.IN_PROGRESS);
+        incident.changeStatus(IncidentStatus.RESOLVED);
+        check("resolved incident is not closed", false, incident.isClosed());
+        incident.setTitle("Phishing email");
+        check("resolved incident can still be changed", "Phishing email", incident.getTitle());
+        incident.changeStatus(IncidentStatus.CLOSED);
+        check("isClosed", true, incident.isClosed());
+
+        String before = incident.toString();
+        checkClosed("setTitle", () -> incident.setTitle("New"));
+        checkClosed("setDescription", () -> incident.setDescription("New"));
+        checkClosed("setSeverity", () -> incident.setSeverity(Severity.LOW));
+        checkClosed("setCategory", () -> incident.setCategory(IncidentCategory.MALWARE));
+        checkClosed("updateDetails",
+                () -> incident.updateDetails("New", "New", Severity.LOW, IncidentCategory.MALWARE));
+        checkClosed("assignTo", () -> incident.assignTo(ANALYST));
+        checkClosed("addAffectedAsset", () -> incident.addAffectedAsset(FIREWALL));
+        checkClosed("removeAffectedAsset", () -> incident.removeAffectedAsset(SERVER));
+        checkClosed("addLog", () -> incident.addLog("Alex Weber", "New"));
+        check("closed incident keeps its data", before, incident.toString());
+        check("closed incident keeps its description", "Employee received a fake login link",
+                incident.getDescription());
+        check("closed incident keeps its assets", List.of(SERVER), incident.getAffectedAssets());
+        check("closed incident keeps its notes", 1, incident.getLogs().size());
+        checkRejected("closed incident cannot be reopened", InvalidStatusTransitionException.class,
+                "Cannot change status from CLOSED to IN_PROGRESS",
+                () -> incident.changeStatus(IncidentStatus.IN_PROGRESS));
+    }
+
+    private static void checkClosed(String method, Runnable change) {
+        checkRejected("closed incident rejects " + method, IllegalStateException.class,
+                "INC-001 is closed and cannot be changed", change);
     }
 
     private static void testAffectedAssets() {

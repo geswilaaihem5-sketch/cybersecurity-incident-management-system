@@ -53,6 +53,16 @@ public class AssetService {
         return assets.findAll();
     }
 
+    public int getLastAssetNumber() {
+        return idGenerator.getLastNumber();
+    }
+
+    /** Puts saved assets back into the empty system. New ids continue after the given number. */
+    public void restoreAssets(List<Asset> savedAssets, int lastNumber) {
+        savedAssets.forEach(assets::save);
+        idGenerator.continueAfter(lastNumber);
+    }
+
     /** Deletes the asset, or throws if it is linked to incidents that are not closed. */
     public void deleteAsset(String id) {
         Asset asset = getAsset(id);

@@ -3,6 +3,7 @@ package cims.ui;
 import static cims.Checks.check;
 
 import cims.Checks;
+import cims.enums.IncidentStatus;
 import cims.model.Incident;
 import cims.repository.InMemoryRepository;
 import cims.service.AssetService;
@@ -29,6 +30,7 @@ public class IncidentPanelTest {
         SwingUtilities.invokeAndWait(() -> {
             testListAndFilters();
             testButtonsAndSelection();
+            testClosedIncidentCannotBeEdited();
             testHtmlIsShownAsText();
         });
         Checks.finish();
@@ -88,6 +90,27 @@ public class IncidentPanelTest {
         panel.refresh();
         check("no selection after the incident is gone", -1, table.getSelectedRow());
         check("edit is switched off again", false, button("Edit...").isEnabled());
+    }
+
+    private static void testClosedIncidentCannotBeEdited() {
+        prepare();
+        table.setRowSelectionInterval(5, 5);
+        check("closed incident is selected", "Closed", table.getValueAt(5, 4));
+        check("closed: no editing", false, button("Edit...").isEnabled());
+        check("closed: details", true, button("Details...").isEnabled());
+        check("closed: delete", true, button("Delete...").isEnabled());
+        table.setRowSelectionInterval(2, 2);
+        check("resolved: editing", true, button("Edit...").isEnabled());
+
+        incidents.getIncident("INC-003").changeStatus(IncidentStatus.CLOSED);
+        panel.refresh();
+        check("same incident after closing", "INC-003", table.getValueAt(table.getSelectedRow(), 0));
+        check("closed now: no editing", false, button("Edit...").isEnabled());
+
+        table.setRowSelectionInterval(5, 5);
+        ComponentFinder.find(panel, JTextField.class).get(0).setText("INC-001");
+        button("Search").doClick();
+        check("selection is gone after a search", false, button("Edit...").isEnabled());
     }
 
     private static void testHtmlIsShownAsText() {

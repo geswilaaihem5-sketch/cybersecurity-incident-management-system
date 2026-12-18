@@ -21,9 +21,10 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.util.ArrayList;
 import java.util.List;
 
-/** Shows one incident and lets the user work on it: status, analyst, affected assets and notes. */
+/** Shows one incident and lets the user work on it until it is closed: status, analyst, affected assets, notes. */
 public class IncidentDetailsPanel extends JPanel {
     private static final Dimension TABLE_SIZE = new Dimension(620, 80);
 
@@ -38,6 +39,9 @@ public class IncidentDetailsPanel extends JPanel {
     private final JTextArea noteArea = createTextArea(5);
     private final ChoiceBox<Analyst> authorBox;
     private final JTextField noteField = new JTextField(28);
+
+    /** The boxes, fields and buttons that change the incident. They are hidden when it is closed. */
+    private final List<JComponent> inputs = new ArrayList<>();
 
     public IncidentDetailsPanel(Incident incident, List<Analyst> analysts, List<Asset> assets) {
         this.incident = incident;
@@ -64,6 +68,9 @@ public class IncidentDetailsPanel extends JPanel {
 
         statusBar.removeAll();
         statusBar.add(new JLabel("Current status: " + DisplayText.of(incident.getStatus())));
+        if (incident.isClosed()) {
+            statusBar.add(new JLabel("This incident is closed and cannot be changed."));
+        }
         for (IncidentStatus next : IncidentStatus.values()) {
             if (incident.getStatus().canTransitionTo(next)) {
                 statusBar.add(createButton("Change to " + DisplayText.of(next), () -> incident.changeStatus(next)));
@@ -80,6 +87,7 @@ public class IncidentDetailsPanel extends JPanel {
         for (InvestigationLog log : incident.getLogs()) {
             noteArea.append(log + "\n");
         }
+        inputs.forEach(input -> input.setVisible(!incident.isClosed()));
         revalidate();
         repaint();
     }
@@ -100,10 +108,14 @@ public class IncidentDetailsPanel extends JPanel {
     }
 
     private JPanel createAnalystSection() {
+        JButton assignButton = createButton("Assign", this::assignAnalyst);
+        inputs.add(analystBox);
+        inputs.add(assignButton);
+
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
         bar.add(analystLabel);
         bar.add(analystBox);
-        bar.add(createButton("Assign", this::assignAnalyst));
+        bar.add(assignButton);
         return createSection("Analyst", bar);
     }
 
@@ -120,6 +132,7 @@ public class IncidentDetailsPanel extends JPanel {
         bar.add(assetBox);
         bar.add(createButton("Add asset", () -> incident.addAffectedAsset(assetBox.getChoice())));
         bar.add(removeAssetButton);
+        inputs.add(bar);
 
         JPanel section = createSection("Affected assets", new JScrollPane(assetTable));
         section.add(bar, BorderLayout.SOUTH);
@@ -133,6 +146,7 @@ public class IncidentDetailsPanel extends JPanel {
         bar.add(authorBox);
         bar.add(noteField);
         bar.add(createButton("Add note", this::addNote));
+        inputs.add(bar);
 
         JPanel section = createSection("Investigation notes", new JScrollPane(noteArea));
         section.add(bar, BorderLayout.SOUTH);

@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Keeps all items in memory. They are gone when the program ends. */
+/** Keeps all items in memory. StorageService saves them in a file. */
 public class InMemoryRepository<T extends Identifiable> implements Repository<T> {
     private final Map<String, T> items = new LinkedHashMap<>();
 

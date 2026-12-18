@@ -78,8 +78,18 @@ public class IncidentService {
     /** Counts the incidents in this list that are not closed. A resolved one still counts, as it can be reopened. */
     public static int countNotClosed(List<Incident> incidents) {
         return (int) incidents.stream()
-                .filter(incident -> incident.getStatus() != IncidentStatus.CLOSED)
+                .filter(incident -> !incident.isClosed())
                 .count();
+    }
+
+    public int getLastIncidentNumber() {
+        return idGenerator.getLastNumber();
+    }
+
+    /** Puts saved incidents back into the empty system. New ids continue after the given number. */
+    public void restoreIncidents(List<Incident> savedIncidents, int lastNumber) {
+        savedIncidents.forEach(incidents::save);
+        idGenerator.continueAfter(lastNumber);
     }
 
     /** Deletes the incident with this id, or throws if there is none. */

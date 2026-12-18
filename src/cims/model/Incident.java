@@ -14,6 +14,7 @@ import java.util.List;
 /**
  * A single cybersecurity incident reported in the organisation.
  * An Incident object can never hold a missing or blank required value.
+ * After it is closed, it is a record of what happened and cannot be changed.
  */
 public class Incident implements Identifiable {
     private final String id;
@@ -64,6 +65,7 @@ public class Incident implements Identifiable {
     }
 
     public void setTitle(String title) {
+        requireNotClosed();
         this.title = InputValidator.requireText(title, "Title");
     }
 
@@ -72,6 +74,7 @@ public class Incident implements Identifiable {
     }
 
     public void setDescription(String description) {
+        requireNotClosed();
         this.description = InputValidator.requireText(description, "Description");
     }
 
@@ -80,6 +83,7 @@ public class Incident implements Identifiable {
     }
 
     public void setSeverity(Severity severity) {
+        requireNotClosed();
         InputValidator.requirePresent(severity, "Severity");
         this.severity = severity;
     }
@@ -89,12 +93,14 @@ public class Incident implements Identifiable {
     }
 
     public void setCategory(IncidentCategory category) {
+        requireNotClosed();
         InputValidator.requirePresent(category, "Category");
         this.category = category;
     }
 
     /** Changes all editable details at once. If any value is invalid, nothing is changed. */
     public void updateDetails(String title, String description, Severity severity, IncidentCategory category) {
+        requireNotClosed();
         String newTitle = InputValidator.requireText(title, "Title");
         String newDescription = InputValidator.requireText(description, "Description");
         InputValidator.requirePresent(severity, "Severity");
@@ -107,6 +113,17 @@ public class Incident implements Identifiable {
 
     public IncidentStatus getStatus() {
         return status;
+    }
+
+    public boolean isClosed() {
+        return status == IncidentStatus.CLOSED;
+    }
+
+    /** Throws if this incident is closed. Every method that changes it, except changeStatus, calls this first. */
+    private void requireNotClosed() {
+        if (isClosed()) {
+            throw new IllegalStateException(id + " is closed and cannot be changed");
+        }
     }
 
     /** Moves the incident to the next status, or throws if the workflow forbids that change. */
@@ -129,6 +146,7 @@ public class Incident implements Identifiable {
 
     /** Gives the incident to an analyst, replacing the previous one if there was one. */
     public void assignTo(Analyst analyst) {
+        requireNotClosed();
         InputValidator.requirePresent(analyst, "Analyst");
         this.assignedAnalyst = analyst;
     }
@@ -139,6 +157,7 @@ public class Incident implements Identifiable {
     }
 
     public void addAffectedAsset(Asset asset) {
+        requireNotClosed();
         InputValidator.requirePresent(asset, "Asset");
         if (affectedAssets.contains(asset)) {
             throw new IllegalArgumentException("Asset " + asset.getId() + " is already linked to this incident");
@@ -147,6 +166,7 @@ public class Incident implements Identifiable {
     }
 
     public void removeAffectedAsset(Asset asset) {
+        requireNotClosed();
         affectedAssets.remove(asset);
     }
 
@@ -162,6 +182,7 @@ public class Incident implements Identifiable {
 
     /** Adds a note with a given date and time, for example for sample data. */
     public void addLog(LocalDateTime timestamp, String authorName, String note) {
+        requireNotClosed();
         logs.add(new InvestigationLog(timestamp, authorName, note));
     }
 

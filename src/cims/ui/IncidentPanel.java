@@ -105,7 +105,12 @@ public class IncidentPanel extends JPanel {
         detailsButton.addActionListener(event -> showDetails());
         editButton.addActionListener(event -> editIncident());
         deleteButton.addActionListener(event -> deleteIncident());
-        table.enableWithSelection(detailsButton, editButton, deleteButton);
+        table.enableWithSelection(detailsButton, deleteButton);
+        editButton.setEnabled(false);
+        table.getSelectionModel().addListSelectionListener(event -> {
+            Incident selected = getSelectedIncident();
+            editButton.setEnabled(selected != null && !selected.isClosed());
+        });
 
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
         bar.add(reportButton);

@@ -58,6 +58,26 @@ public class PersonService {
         return reporters.findAll();
     }
 
+    public int getLastAnalystNumber() {
+        return analystIds.getLastNumber();
+    }
+
+    /** Puts saved analysts back into the empty system. New ids continue after the given number. */
+    public void restoreAnalysts(List<Analyst> savedAnalysts, int lastNumber) {
+        savedAnalysts.forEach(analysts::save);
+        analystIds.continueAfter(lastNumber);
+    }
+
+    public int getLastReporterNumber() {
+        return reporterIds.getLastNumber();
+    }
+
+    /** Puts saved reporters back into the empty system. New ids continue after the given number. */
+    public void restoreReporters(List<Reporter> savedReporters, int lastNumber) {
+        savedReporters.forEach(reporters::save);
+        reporterIds.continueAfter(lastNumber);
+    }
+
     /** Deletes the analyst, or throws if incidents that are not closed are assigned to them. */
     public void deleteAnalyst(String id) {
         Analyst analyst = getAnalyst(id);

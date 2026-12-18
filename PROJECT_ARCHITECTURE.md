@@ -16,14 +16,14 @@ flowchart TD
 | Package | Job | Classes |
 |---|---|---|
 | `cims.ui` | Shows data, takes input, shows error messages | 14 |
-| `cims.service` | Creating, searching, deleting, statistics, sample data | 5 |
+| `cims.service` | Creating, searching, deleting, statistics, saving and loading, sample data | 6 |
 | `cims.repository` | Stores objects and finds them by id | 2 |
 | `cims.model` | Incidents, people, assets, notes and their rules | 10 |
 | `cims.enums` | Severity, category, status with its workflow | 3 |
 | `cims.exceptions` | Forbidden status change, unknown id, refused deletion | 3 |
 | `cims.util` | Input checks, ids, date format | 3 |
 
-`Main` is outside these packages. It creates the repositories, the services and the window, and connects them.
+`Main` is outside these packages. It creates the repositories, the services and the window, connects them, and loads the saved data.
 
 **The most important rule:** dependencies point downwards only. The model knows nothing about the services, and the services know nothing about the window. The logic can therefore be tested without opening a window, and the interface could be replaced without changing the rules.
 
@@ -32,7 +32,7 @@ flowchart TD
 | Question | Place | Example |
 |---|---|---|
 | Is this value valid? | model, with `InputValidator` | the title must not be empty |
-| May this object do that? | model and enums | a closed incident cannot be reopened |
+| May this object do that? | model and enums | a closed incident cannot be reopened or changed |
 | Does it concern several objects? | service | an analyst can be deleted only when all their incidents are closed |
 | How is it shown? | ui | `IN_PROGRESS` appears as "In progress" |
 
@@ -88,6 +88,7 @@ classDiagram
     +assignTo(Analyst analyst) void
     +addAffectedAsset(Asset asset) void
     +addLog(String authorName, String note) void
+    +isClosed() boolean
     +calculateRiskScore() int
   }
   class InvestigationLog {
@@ -189,9 +190,38 @@ classDiagram
   AssetService --> IncidentService : asks before deleting
   PersonService --> IncidentService : asks before deleting
   ReportService --> IncidentService : reads
+  class StorageService {
+    -Path file
+    +hasSavedData() boolean
+    +save() void
+    +load() void
+  }
+  StorageService --> IncidentService : saves and restores
+  StorageService --> AssetService : saves and restores
+  StorageService --> PersonService : saves and restores
 ```
 
-The services receive a `Repository` in their constructor (dependency injection). They know only the interface, so a version that stores data in a file or database could replace `InMemoryRepository` without changing them.
+The services receive a `Repository` in their constructor (dependency injection). They know only the interface and not how the objects are kept.
+
+### Saving and loading
+
+While the program runs, all data is in memory. `StorageService` writes it into one text file when the window is closed, and reads it at the next start.
+
+```mermaid
+flowchart LR
+  start([Start]) --> exists{Data file exists?}
+  exists -- no --> sample[Create sample data]
+  exists -- yes --> valid{File readable?}
+  valid -- yes --> window[Open window]
+  valid -- no --> message[Explain the problem, stop]
+  sample --> window
+  window --> close[Window is closed]
+  close --> save[Save all data]
+```
+
+- Objects refer to each other by id in the file, for example `INC-001.analyst=AN-001`.
+- Loading uses the normal constructors and the normal status workflow, so a wrong value in the file is noticed.
+- The data is first written into a temporary file. The old file is replaced only when the new one is complete.
 
 ## Interface
 
@@ -227,15 +257,19 @@ The interface contains no validation of its own. It shows the message of the mod
 | `Repository` is an interface | It is only a list of operations | A class: the services would depend on one kind of storage |
 | Kinds of asset are subclasses | Each has its own data and weight | An enum with `if` chains: each new kind means editing old code |
 | Status rules are in the enum and enforced by `Incident` | No screen can bypass them | Checks in the buttons: easily forgotten |
+| A closed incident is read-only, enforced by `Incident` | It is a record of what happened | Only hiding the buttons: other code could still change it |
 | Analysts and assets can be deleted only when all their incidents are closed | The work would lose the person or device it concerns; a resolved incident can be reopened | Removing the link silently: nobody would notice |
 | Subclasses describe their own attribute (`getDetailName()`) | One form edits every kind | `instanceof` chains in the interface |
 | Statistics are calculated when needed | They always match the data | Stored counters: they could become wrong |
-| No database | The brief makes it optional, and the focus is on OOP | A database: more setup for whoever runs the program |
+| No database, but one text file | The brief makes databases optional. A text file needs no setup and can be read by people | A database: more setup for whoever runs the program |
+| One service saves everything together | Incidents refer to people and assets | One file per repository: the references would cross the files |
+| `Properties` text file | Loading calls the constructors, so every rule is checked | Java object serialization: skips the constructors and is a known security risk with manipulated files |
 | No external libraries | The project runs with a JDK alone | JUnit and Maven: useful, but not needed at this size |
 
 ## Limitations of the design
 
-- The data lives only as long as the program runs.
+- Data is saved when the window is closed or on request. Changes since the last save are lost if the program stops suddenly.
+- The data file is not encrypted.
 - The search looks at every incident one after the other. That is fine for hundreds of incidents, but a large system would need a database with an index.
 - The program is made for one user. Several users at once would need shared storage and protection against conflicting changes.
-- A new kind of asset needs a new subclass, a method in `AssetService` and a button in `AssetPanel`.
+- A new kind of asset needs a new subclass, a method in `AssetService`, a button in `AssetPanel` and a `case` in `StorageService.readAsset`.
